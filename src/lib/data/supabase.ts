@@ -156,10 +156,10 @@ export async function supabaseUpload(pathKey: string, bytes: ArrayBuffer, mime: 
   const r = await sb().storage.from(env.supabaseBucket()).upload(pathKey, bytes, { contentType: mime, upsert: false });
   if (r.error) throw new Error(r.error.message);
 }
-export async function supabaseSignedUrl(pathKey: string) {
-  const r = await sb().storage.from(env.supabaseBucket()).createSignedUrl(pathKey, 60);
+export async function supabaseDownload(pathKey: string) {
+  const r = await sb().storage.from(env.supabaseBucket()).download(pathKey);
   if (r.error) throw new Error(r.error.message);
-  return r.data.signedUrl;
+  return Buffer.from(await r.data.arrayBuffer());
 }
 
 /** Login do painel via Supabase Auth + perfil (empresa/papel). */

@@ -101,6 +101,8 @@ Nenhuma variável usa prefixo `NEXT_PUBLIC_`: **nenhuma chave chega ao navegador
    (ou `supabase db push` com a CLI).
 3. Authentication → Users → crie o usuário gestor. Vincule-o à empresa (comando ao final do `seed.sql`).
 4. No `.env.local`: `DATA_PROVIDER=supabase` + URL e chaves (Settings → API).
+5. (Opcional, vitrine) Carregar os dados fictícios da NEXO: rode o app uma vez em modo local para gerar `.data/db.json` e depois
+   `SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... node scripts/load-demo-supabase.mjs`. Com `DEMO_LOGIN_ENABLED=true`, o login `gestor@nexo.demo` continua funcionando no modo Supabase.
 
 O que a migração cria:
 - Tabelas: `companies`, `profiles`, `categories`, `professionals`, `clients`, `service_requests`, `service_orders`, `notifications`, `history_events`, `workflow_executions`.

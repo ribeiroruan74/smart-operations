@@ -85,7 +85,8 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
   console.log("\n3. Classificação (workflow 02)  +  4. Ordem de serviço");
   const d1 = await waitFor(async () => {
     const r = await api(`/api/orders/${ord.id}`);
-    return r.json.order.status === "aguardando_aprovacao" ? r.json : null;
+    const done = (k) => r.json.executions.some((e) => e.workflow_key === k && e.status === "sucesso");
+    return r.json.order.status === "aguardando_aprovacao" && done("distribuicao") ? r.json : null;
   }, "triagem automática");
   if (!d1) return finish();
   const cls = d1.order.classification;
