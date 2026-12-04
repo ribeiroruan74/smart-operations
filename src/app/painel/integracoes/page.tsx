@@ -65,7 +65,7 @@ export default function Integrations() {
           <span className="flex items-center gap-1.5"><ModeBadge mode="simulado" /> nada foi enviado para fora</span>
         </div>
       </div>
-      {i.demo && (
+      {i.database === "local" && (
         <div className="card mt-6 flex flex-wrap items-center justify-between gap-3 p-5">
           <div><h2 className="text-sm font-semibold">Dados de demonstração</h2><p className="text-xs text-graphite">Restaura clientes, equipe e ordens fictícias da NEXO Serviços.</p></div>
           <Button variant="danger" onClick={reset} loading={busy}><RefreshCcw size={14} /> Restaurar dados demo</Button>

@@ -18,9 +18,8 @@ export const POST = handler(async (req: Request) => {
   const { email, password } = Body.parse(await req.json());
 
   let user: { uid: string; email: string; name: string; companyId: string; role: "admin" | "gestor" | "tecnico" } | null = null;
-  if (env.dataProvider() === "supabase") {
-    user = await supabaseSignIn(email, password);
-  } else if (eq(email.toLowerCase(), env.demoEmail().toLowerCase()) && eq(password, env.demoPassword())) {
+  if (env.dataProvider() === "supabase") user = await supabaseSignIn(email, password).catch(() => null);
+  if (!user && env.demoLoginEnabled() && eq(email.toLowerCase(), env.demoEmail().toLowerCase()) && eq(password, env.demoPassword())) {
     const company = await repo().getCompanyBySlug(env.defaultCompanySlug());
     if (company) user = { uid: "demo-admin", email, name: "Gestor Demo", companyId: company.id, role: "admin" };
   }

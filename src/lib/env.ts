@@ -16,6 +16,8 @@ export const env = {
   },
   demoEmail: () => v("DEMO_ADMIN_EMAIL") || "gestor@nexo.demo",
   demoPassword: () => v("DEMO_ADMIN_PASSWORD") || "demo1234",
+  /** Com Supabase: permite o login de demonstração (vitrine pública). */
+  demoLoginEnabled: () => v("DATA_PROVIDER") !== "supabase" || v("DEMO_LOGIN_ENABLED") === "true",
   dataProvider: (): "local" | "supabase" => (v("DATA_PROVIDER") === "supabase" ? "supabase" : "local"),
   dataDir: () => v("DATA_DIR") || (process.env.VERCEL ? "/tmp/smart-operations" : ".data"),
   supabaseUrl: () => v("SUPABASE_URL"),
@@ -40,7 +42,7 @@ export function integrationStatus() {
     orchestrator: env.n8nBaseUrl() ? ("n8n" as const) : ("local" as const),
     ai: env.openaiKey() ? ("openai" as const) : ("regras" as const),
     whatsapp: env.whatsappEnabled() ? ("real" as const) : ("simulado" as const),
-    demo: env.dataProvider() === "local",
+    demo: env.dataProvider() === "local" || env.demoLoginEnabled(),
   };
 }
 export type IntegrationStatus = ReturnType<typeof integrationStatus>;
