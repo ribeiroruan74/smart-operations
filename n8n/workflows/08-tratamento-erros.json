@@ -1,0 +1,83 @@
+{
+  "name": "SMART OPS · 08 · Tratamento de erros",
+  "nodes": [
+    {
+      "id": "5975a162-3397-45d2-9e72-97f3b86cd5c9",
+      "name": "Nota",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -260
+      ],
+      "parameters": {
+        "width": 560,
+        "height": 200,
+        "content": "## 08 · Tratamento de erros\nDefina este workflow como **Error Workflow** (Settings) dos workflows 01–07. Captura falhas inesperadas do próprio n8n (ex.: nó quebrado) e as registra no app como erro de automação, alertando o gestor. Falhas de etapa já são reportadas pelo ramo de erro de cada workflow com o `execution_id` exato."
+      }
+    },
+    {
+      "id": "dc435611-f34d-4bb9-8437-ea046727cc37",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "70972899-ca4f-4a8d-bdc7-9f048c316672",
+      "name": "Registrar erro no SMART OPERATIONS",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        260,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.MODUS_APP_URL }}/api/webhooks/n8n",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ type: 'workflow_error', company_id: $env.MODUS_COMPANY_ID, workflow_name: $json.workflow.name, message: ($json.execution.error && $json.execution.error.message) || 'Erro no n8n', n8n_execution_id: $json.execution.id }) }}",
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "MODUS Token"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Registrar erro no SMART OPERATIONS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": [
+    {
+      "name": "smart-operations"
+    }
+  ],
+  "pinData": {}
+}

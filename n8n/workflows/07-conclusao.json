@@ -1,0 +1,226 @@
+{
+  "name": "SMART OPS · 07 · Conclusão da ordem",
+  "nodes": [
+    {
+      "id": "f440260a-3268-4e80-8c0f-ae885d2f70c1",
+      "name": "Nota",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -260
+      ],
+      "parameters": {
+        "width": 560,
+        "height": 200,
+        "content": "## 07 · Conclusão da ordem\n**Evento:** `order.completed`  \n**Gatilho:** Ordem concluída  \n**Ação:** Registra duração, atualiza indicadores e encadeia o aviso final ao cliente.\n\nO app envia o evento com `x-modus-token`. Este workflow chama `POST $MODUS_APP_URL/api/internal/actions` (idempotente por `execution_id`), com 3 tentativas. Falha definitiva é reportada em `/api/webhooks/n8n` — nunca é registrada como sucesso."
+      }
+    },
+    {
+      "id": "d97e1078-fa15-4c64-86a2-39228a454cec",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "d178e18f-7f1e-45fe-aacf-a0a697aeff9c",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "so-conclusao",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived",
+        "responseCode": 202,
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "MODUS Token"
+        }
+      }
+    },
+    {
+      "id": "1c8bfb4f-2d68-438c-ad6d-2c58c7eba7c4",
+      "name": "Executar etapa no SMART OPERATIONS",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        260,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "onError": "continueErrorOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.MODUS_APP_URL }}/api/internal/actions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ execution_id: $json.body.execution_id, company_id: $json.body.company_id }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "MODUS Token"
+        }
+      }
+    },
+    {
+      "id": "758ad59f-e900-42a5-bc26-f1b09b099b83",
+      "name": "Falha não recuperável?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        520,
+        -80
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "loose"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "1a5bf913-a793-49b4-9d89-a73b8ec3ff58",
+              "leftValue": "={{ $json.fatal }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "d5aa6168-b5d3-49d8-a5ed-7068cdc03a05",
+      "name": "Falha já registrada pelo app",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        760,
+        -160
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "10aca300-b0a6-4e3c-a7c5-071e705ed525",
+      "name": "Etapa concluída",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        760,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "9883b3df-5177-4709-b8af-54b239d50bb4",
+      "name": "Reportar falha ao app",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        520,
+        160
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.MODUS_APP_URL }}/api/webhooks/n8n",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ type: 'workflow_error', execution_id: $('Webhook').item.json.body.execution_id, company_id: $('Webhook').item.json.body.company_id, message: ($json.error && ($json.error.message || $json.error.description)) || 'Falha após 3 tentativas', n8n_execution_id: $execution.id }) }}",
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "MODUS Token"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Executar etapa no SMART OPERATIONS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Executar etapa no SMART OPERATIONS": {
+      "main": [
+        [
+          {
+            "node": "Falha não recuperável?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reportar falha ao app",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Falha não recuperável?": {
+      "main": [
+        [
+          {
+            "node": "Falha já registrada pelo app",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Etapa concluída",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "tags": [
+    {
+      "name": "smart-operations"
+    }
+  ],
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "pinData": {}
+}
